@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Marshian Bhajan Club - Ticket Management</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #fff8f0;
+  --card: #ffffff;
+  --primary: #c0392b;
+  --primary-fg: #ffffff;
+  --foreground: #1a0a00;
+  --muted: #8a6a4a;
+  --border: #e0c8a0;
+  --secondary: #f7e8d0;
+  --success: #16a34a;
+  --error: #ef4444;
+  --warning: #f97316;
+  --radius: 12px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.10);
+}
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: var(--bg);
+  color: var(--foreground);
+  min-height: 100vh;
+}
+
+/* ── LOGIN ── */
+#login-screen {
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+}
+.login-box {
+  background: var(--card); border-radius: 20px;
+  box-shadow: var(--shadow); padding: 40px 36px;
+  width: 100%; max-width: 420px;
+}
+.login-icon {
+  width: 72px; height: 72px; background: var(--primary);
+  border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; margin: 0 auto 20px; font-size: 32px;
+}
+.login-title { text-align: center; font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+.login-subtitle { text-align: center; font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+.field-label { font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 6px; display: block; margin-top: 16px; }
+.input-wrap {
+  display: flex; align-items: center;
+  border: 1.5px solid var(--border); border-radius: var(--radius);
+  background: var(--bg); padding: 0 14px;
+}
+.input-wrap input {
+  flex: 1; height: 48px; border: none; background: transparent;
+  font-size: 15px; color: var(--foreground); outline: none;
+}
+.input-wrap input::placeholder { color: #c8a888; }
+.toggle-eye { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 18px; padding: 4px; }
+.error-msg { color: var(--error); font-size: 12px; margin-top: 10px; text-align: center; }
+.btn-primary {
+  width: 100%; background: var(--primary); color: var(--primary-fg);
+  border: none; border-radius: var(--radius); height: 50px;
+  font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 28px; transition: opacity 0.2s;
+}
+.btn-primary:hover { opacity: 0.88; }
+.admin-badge { text-align: center; font-size: 12px; color: var(--muted); margin-top: 16px; }
+
+/* ── APP SHELL ── */
+#app-screen { display: none; min-height: 100vh; flex-direction: column; }
+.app-header {
+  background: var(--card); border-bottom: 1px solid var(--border);
+  padding: 0 24px; display: flex; align-items: center;
+  justify-content: space-between; height: 60px;
+  position: sticky; top: 0; z-index: 100;
+}
+.app-header-title { font-size: 17px; font-weight: 700; }
+.logout-btn {
+  background: none; border: none; cursor: pointer; color: var(--muted);
+  font-size: 13px; font-weight: 500; padding: 6px 10px;
+  border-radius: 8px; transition: background 0.15s;
+}
+.logout-btn:hover { background: var(--secondary); }
+
+/* ── TABS ── */
+.tabs-nav {
+  display: flex; background: var(--secondary);
+  border-radius: 12px; padding: 4px; margin: 16px 20px 0;
+}
+.tab-btn {
+  flex: 1; padding: 9px 6px; border: none; background: transparent;
+  border-radius: 10px; font-size: 13px; font-weight: 500; color: var(--muted);
+  cursor: pointer; transition: all 0.18s; white-space: nowrap;
+}
+.tab-btn.active {
+  background: var(--card); color: var(--foreground); font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+.tab-content { display: none; padding: 20px; }
+.tab-content.active { display: block; }
+
+/* ── FORM HELPERS ── */
+.form-section-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+.form-section-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+.form-label { font-size: 13px; font-weight: 500; color: var(--foreground); display: block; margin-bottom: 7px; margin-top: 16px; }
+.form-input {
+  width: 100%; border: 1.5px solid var(--border); border-radius: var(--radius);
+  background: var(--card); padding: 0 14px; height: 48px;
+  font-size: 15px; color: var(--foreground); outline: none; transition: border-color 0.15s;
+}
+.form-input:focus { border-color: var(--primary); }
+.form-input.error-border { border-color: var(--error); }
+.field-error { color: var(--error); font-size: 12px; margin-top: 4px; }
+.row-2 { display: flex; gap: 12px; }
+.row-2 > * { flex: 1; }
+.divider { height: 1px; background: var(--border); margin: 20px 0; }
+.summary-card {
+  background: var(--secondary); border-radius: var(--radius);
+  padding: 16px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 8px;
+}
+.summary-row { display: flex; justify-content: space-between; align-items: center; }
+.summary-label { font-size: 13px; color: var(--muted); }
+.summary-value { font-size: 13px; font-weight: 600; }
+.btn-create {
+  width: 100%; background: var(--primary); color: white; border: none;
+  border-radius: var(--radius); height: 52px; font-size: 17px; font-weight: 700;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px;
+  transition: opacity 0.2s; margin-top: 8px;
+}
+.btn-create:hover { opacity: 0.88; }
+
+/* ── TICKET MODAL ── */
+#ticket-modal {
+  display: none; position: fixed; inset: 0; z-index: 200;
+  background: rgba(0,0,0,0.65); align-items: center;
+  justify-content: center; padding: 16px; overflow-y: auto;
+}
+#ticket-modal.show { display: flex; }
+.ticket-wrapper { width: 100%; max-width: 520px; margin: auto; }
+.ticket-modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.ticket-modal-title { font-size: 18px; font-weight: 700; color: white; }
+.close-btn {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: rgba(255,255,255,0.2); border: none; cursor: pointer;
+  color: white; font-size: 20px; display: flex; align-items: center; justify-content: center;
+}
+.ticket-card { background: var(--card); border-radius: 20px; overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,0.25); }
+.ticket-header-bar { background: var(--primary); padding: 22px 20px; text-align: center; }
+.ticket-club-name { font-size: 20px; font-weight: 700; color: white; }
+.ticket-event-label { font-size: 13px; color: rgba(255,255,255,0.82); margin-top: 4px; }
+.ticket-divider { display: flex; align-items: center; }
+.dashed-line { flex: 1; border-top: 2px dashed var(--border); }
+.circle-notch { width: 24px; height: 24px; border-radius: 50%; background: var(--bg); flex-shrink: 0; }
+.circle-notch.left { margin-left: -12px; }
+.circle-notch.right { margin-right: -12px; }
+.ticket-body { display: flex; gap: 16px; padding: 20px; }
+.ticket-left { flex: 1; min-width: 0; }
+.ticket-right { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+#qrcode-container canvas, #qrcode-container img { display: block; }
+.ticket-field-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin-bottom: 2px; }
+.ticket-field-value { font-size: 14px; font-weight: 600; color: var(--foreground); margin-bottom: 12px; word-break: break-word; }
+.ticket-row-fields { display: flex; gap: 20px; }
+.unique-code { font-size: 10px; font-weight: 700; color: var(--muted); text-align: center; letter-spacing: 0.5px; word-break: break-all; max-width: 120px; }
+.ticket-footer { background: var(--secondary); padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; }
+.footer-id { font-size: 11px; color: var(--muted); }
+.valid-badge { background: var(--success); color: white; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 6px; }
+.btn-download {
+  width: 100%; background: var(--primary); color: white; border: none;
+  border-radius: 14px; height: 52px; font-size: 16px; font-weight: 600;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px;
+  margin-top: 16px; transition: opacity 0.2s;
+}
+.btn-download:hover { opacity: 0.88; }
+.btn-new {
+  width: 100%; background: rgba(255,255,255,0.15); color: white;
+  border: 1.5px solid rgba(255,255,255,0.3); border-radius: 14px;
+  height: 48px; font-size: 15px; font-weight: 500; cursor: pointer; margin-top: 10px; transition: opacity 0.2s;
+}
+.btn-new:hover { opacity: 0.8; }
+
+/* ── SCAN TAB ── */
+.scan-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+.scan-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+.scan-mode-toggle { display: flex; background: var(--secondary); border-radius: 12px; padding: 4px; margin-bottom: 20px; }
+.scan-mode-btn { flex: 1; padding: 10px 8px; border: none; background: transparent; border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer; transition: all 0.18s; }
+.scan-mode-btn.active { background: var(--card); color: var(--foreground); font-weight: 600; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+#camera-section, #manual-section { display: none; }
+#camera-section.active, #manual-section.active { display: block; }
+.camera-box { position: relative; width: 100%; max-width: 400px; margin: 0 auto; border-radius: 20px; overflow: hidden; background: #111; aspect-ratio: 1; }
+#video-preview { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan-frame-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.scan-frame { width: 200px; height: 200px; border: 3px solid #e8a020; border-radius: 16px; }
+.scan-hint-bar { text-align: center; margin-top: 12px; font-size: 13px; color: var(--muted); }
+#camera-canvas { display: none; }
+.camera-start-btn { display: block; margin: 16px auto 0; background: var(--primary); color: white; border: none; border-radius: 10px; padding: 12px 32px; font-size: 15px; font-weight: 600; cursor: pointer; }
+.manual-label { font-size: 14px; font-weight: 500; color: var(--foreground); margin-bottom: 10px; }
+.manual-row { display: flex; gap: 10px; }
+.manual-row .form-input { height: 52px; }
+.btn-verify { background: var(--primary); color: white; border: none; border-radius: var(--radius); padding: 0 22px; height: 52px; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: opacity 0.2s; }
+.btn-verify:hover { opacity: 0.88; }
+.manual-hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+/* ── RESULT CARD ── */
+.result-card { border-radius: 20px; padding: 28px 24px; text-align: center; box-shadow: 0 4px 20px rgba(0,0,0,0.08); margin-top: 20px; }
+.result-icon { width: 72px; height: 72px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px; margin: 0 auto 16px; }
+.result-status { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+.result-message { font-size: 14px; color: #6b7280; margin-bottom: 20px; }
+.result-details { background: rgba(255,255,255,0.7); border-radius: 12px; padding: 14px; margin-bottom: 20px; text-align: left; }
+.result-detail-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.result-detail-row:last-child { margin-bottom: 0; }
+.result-dl { font-size: 13px; color: #6b7280; }
+.result-dv { font-size: 13px; font-weight: 600; color: #1a1a1a; max-width: 55%; text-align: right; word-break: break-all; }
+.result-action-btn { border: none; border-radius: 12px; padding: 14px 32px; font-size: 16px; font-weight: 600; color: white; cursor: pointer; transition: opacity 0.2s; width: 100%; }
+.result-action-btn:hover { opacity: 0.88; }
+.res-success { background: #f0fdf4; }
+.res-success .result-icon { background: #16a34a; }
+.res-success .result-status { color: #16a34a; }
+.res-warning { background: #fff7ed; }
+.res-warning .result-icon { background: #f97316; }
+.res-warning .result-status { color: #f97316; }
+.res-error { background: #fef2f2; }
+.res-error .result-icon { background: #ef4444; }
+.res-error .result-status { color: #ef4444; }
+
+/* ── CHECK MANUALLY TAB ── */
+.check-header { margin-bottom: 16px; }
+.check-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+.check-sub { font-size: 13px; color: var(--muted); }
+.check-toolbar {
+  display: flex; gap: 10px; align-items: center;
+  margin-bottom: 16px; flex-wrap: wrap;
+}
+.search-wrap {
+  flex: 1; min-width: 180px;
+  display: flex; align-items: center;
+  border: 1.5px solid var(--border); border-radius: var(--radius);
+  background: var(--card); padding: 0 14px; gap: 8px;
+}
+.search-wrap input {
+  flex: 1; height: 44px; border: none; background: transparent;
+  font-size: 14px; color: var(--foreground); outline: none;
+}
+.search-wrap input::placeholder { color: #c8a888; }
+.search-icon { color: var(--muted); font-size: 16px; flex-shrink: 0; }
+.filter-select {
+  height: 44px; border: 1.5px solid var(--border); border-radius: var(--radius);
+  background: var(--card); padding: 0 12px; font-size: 13px;
+  color: var(--foreground); outline: none; cursor: pointer;
+}
+.check-stats {
+  display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;
+}
+.stat-pill {
+  padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600;
+}
+.stat-total { background: var(--secondary); color: var(--foreground); }
+.stat-verified { background: #dcfce7; color: #15803d; }
+.stat-pending { background: #fef3c7; color: #b45309; }
+.tickets-list { display: flex; flex-direction: column; gap: 10px; }
+.ticket-row {
+  background: var(--card); border-radius: 14px;
+  border: 1.5px solid var(--border);
+  padding: 14px 16px;
+  display: flex; align-items: flex-start; gap: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.ticket-row:hover { border-color: #c8a060; box-shadow: 0 2px 12px rgba(0,0,0,0.07); }
+.ticket-row.verified { border-color: #86efac; background: #f0fdf4; }
+.ticket-row.highlighted { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(192,57,43,0.15); }
+.verify-checkbox-wrap { padding-top: 2px; flex-shrink: 0; }
+.verify-checkbox {
+  width: 20px; height: 20px; cursor: pointer;
+  accent-color: var(--success); flex-shrink: 0;
+}
+.ticket-row-info { flex: 1; min-width: 0; }
+.ticket-row-top {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 6px; flex-wrap: wrap;
+}
+.ticket-row-name { font-size: 15px; font-weight: 700; color: var(--foreground); }
+.badge-verified {
+  background: #dcfce7; color: #15803d;
+  font-size: 11px; font-weight: 700;
+  padding: 2px 8px; border-radius: 20px;
+}
+.badge-pending {
+  background: #fef3c7; color: #b45309;
+  font-size: 11px; font-weight: 700;
+  padding: 2px 8px; border-radius: 20px;
+}
+.ticket-row-code {
+  font-size: 11px; font-weight: 700; color: var(--primary);
+  letter-spacing: 0.5px; margin-bottom: 8px;
+  font-family: 'Courier New', monospace;
+}
+.ticket-row-meta {
+  display: flex; flex-wrap: wrap; gap: 12px;
+}
+.meta-item { display: flex; flex-direction: column; }
+.meta-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin-bottom: 1px; }
+.meta-value { font-size: 13px; font-weight: 600; color: var(--foreground); }
+.meta-value.amount { color: var(--success); }
+.ticket-row-datetime {
+  font-size: 11px; color: var(--muted); margin-top: 6px;
+}
+.scanned-at-note {
+  font-size: 11px; color: #15803d; margin-top: 4px; font-style: italic;
+}
+.empty-state {
+  text-align: center; padding: 60px 20px;
+  color: var(--muted);
+}
+.empty-icon { font-size: 48px; margin-bottom: 12px; }
+.empty-text { font-size: 16px; font-weight: 600; margin-bottom: 6px; color: var(--foreground); }
+.empty-sub { font-size: 13px; }
+.no-results { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 14px; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 520px) {
+  .login-box { padding: 28px 20px; }
+  .tab-content { padding: 14px; }
+  .ticket-body { flex-direction: column; }
+  .ticket-right { flex-direction: row; align-items: flex-start; gap: 16px; }
+  .app-header { padding: 0 14px; }
+  .tabs-nav { margin: 12px 12px 0; }
+  .row-2 { flex-direction: column; gap: 0; }
+  .ticket-row-meta { gap: 8px; }
+  .check-toolbar { flex-direction: column; }
+  .search-wrap, .filter-select { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════ LOGIN SCREEN ══ -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-icon">🎵</div>
+    <div class="login-title">Marshian Bhajan Club</div>
+    <div class="login-subtitle">Admin Portal — Ticket Management</div>
+    <label class="field-label">Email</label>
+    <div class="input-wrap">
+      <input type="email" id="login-email" placeholder="Enter email" autocomplete="off" />
+    </div>
+    <label class="field-label">Password</label>
+    <div class="input-wrap">
+      <input type="password" id="login-password" placeholder="Enter password" autocomplete="off" />
+      <button class="toggle-eye" id="toggle-pw">👁</button>
+    </div>
+    <div class="error-msg" id="login-error" style="display:none"></div>
+    <button class="btn-primary" onclick="doLogin()">Sign In</button>
+    <div class="admin-badge">Admin Access Only</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ APP SCREEN ══ -->
+<div id="app-screen">
+  <div class="app-header">
+    <div class="app-header-title">🎵 Marshian Bhajan Club</div>
+    <button class="logout-btn" onclick="doLogout()">⎋ Logout</button>
+  </div>
+
+  <div class="tabs-nav">
+    <button class="tab-btn active"  onclick="switchTab('create')">🎟 Create Ticket</button>
+    <button class="tab-btn"         onclick="switchTab('scan')">📷 Scan QR</button>
+    <button class="tab-btn"         onclick="switchTab('check')">📋 Check Manually</button>
+  </div>
+
+  <!-- ── TAB 1 : CREATE TICKET ── -->
+  <div class="tab-content active" id="tab-create">
+    <div class="form-section-title">Create Ticket</div>
+    <div class="form-section-sub">Enter customer details to generate an e-ticket</div>
+
+    <label class="form-label">Customer Name</label>
+    <input class="form-input" id="f-name" type="text" placeholder="Full name" oninput="clearErr('e-name')" />
+    <div class="field-error" id="e-name"></div>
+
+    <label class="form-label">Mobile Number</label>
+    <input class="form-input" id="f-mobile" type="tel" placeholder="10-digit mobile number" maxlength="10" oninput="clearErr('e-mobile')" />
+    <div class="field-error" id="e-mobile"></div>
+
+    <div class="row-2">
+      <div>
+        <label class="form-label">No. of Tickets</label>
+        <input class="form-input" id="f-count" type="number" min="1" placeholder="e.g. 2" oninput="clearErr('e-count')" />
+        <div class="field-error" id="e-count"></div>
+      </div>
+      <div>
+        <label class="form-label">Amount Paid (₹)</label>
+        <input class="form-input" id="f-amount" type="number" min="0" placeholder="e.g. 500" oninput="clearErr('e-amount')" />
+        <div class="field-error" id="e-amount"></div>
+      </div>
+    </div>
+
+    <div id="summary-block" style="display:none">
+      <div class="divider"></div>
+      <div class="summary-card" id="summary-card"></div>
+    </div>
+
+    <button class="btn-create" onclick="handleCreateTicket()">🎟 Create Ticket</button>
+  </div>
+
+  <!-- ── TAB 2 : SCAN QR ── -->
+  <div class="tab-content" id="tab-scan">
+    <div class="scan-title">Scan QR Code</div>
+    <div class="scan-sub">Verify ticket by scanning QR or entering code</div>
+
+    <div class="scan-mode-toggle">
+      <button class="scan-mode-btn active" onclick="setScanMode('camera')" id="btn-camera-mode">📷 Scan QR</button>
+      <button class="scan-mode-btn"        onclick="setScanMode('manual')" id="btn-manual-mode">⌨ Enter Code</button>
+    </div>
+
+    <div id="camera-section" class="active">
+      <div class="camera-box">
+        <video id="video-preview" playsinline autoplay muted></video>
+        <canvas id="camera-canvas"></canvas>
+        <div class="scan-frame-overlay"><div class="scan-frame"></div></div>
+      </div>
+      <div class="scan-hint-bar">Point camera at QR code on ticket</div>
+      <button class="camera-start-btn" id="start-camera-btn" onclick="startCamera()">Enable Camera</button>
+    </div>
+
+    <div id="manual-section">
+      <div class="manual-label">Enter Unique Ticket Code</div>
+      <div class="manual-row">
+        <input class="form-input" id="manual-code" type="text" placeholder="e.g. MBC-XXXXXX-XXXXXX"
+          style="text-transform:uppercase" onkeydown="if(event.key==='Enter') verifyManual()" />
+        <button class="btn-verify" onclick="verifyManual()">Verify</button>
+      </div>
+      <div class="manual-hint">Enter the unique code shown below the QR code on the ticket</div>
+    </div>
+
+    <div id="scan-result-area"></div>
+  </div>
+
+  <!-- ── TAB 3 : CHECK MANUALLY ── -->
+  <div class="tab-content" id="tab-check">
+    <div class="check-header">
+      <div class="check-title">Check Manually</div>
+      <div class="check-sub">All generated tickets — search, review and verify</div>
+    </div>
+
+    <div class="check-toolbar">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="check-search" placeholder="Search by code, name or mobile…"
+          oninput="renderCheckTab()" />
+      </div>
+      <select class="filter-select" id="check-filter" onchange="renderCheckTab()">
+        <option value="all">All Tickets</option>
+        <option value="pending">Pending Only</option>
+        <option value="verified">Verified Only</option>
+      </select>
+    </div>
+
+    <div class="check-stats" id="check-stats"></div>
+    <div class="tickets-list" id="tickets-list"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ TICKET MODAL ══ -->
+<div id="ticket-modal">
+  <div class="ticket-wrapper">
+    <div class="ticket-modal-header">
+      <span class="ticket-modal-title">E-Ticket</span>
+      <button class="close-btn" onclick="closeTicketModal()">✕</button>
+    </div>
+
+    <div class="ticket-card" id="ticket-printable">
+      <div class="ticket-header-bar">
+        <div class="ticket-club-name">Marshian Bhajan Club</div>
+        <div class="ticket-event-label">Official Entry Ticket</div>
+      </div>
+      <div class="ticket-divider">
+        <div class="circle-notch left"></div>
+        <div class="dashed-line"></div>
+        <div class="circle-notch right"></div>
+      </div>
+      <div class="ticket-body">
+        <div class="ticket-left" id="ticket-details-left"></div>
+        <div class="ticket-right">
+          <div id="qrcode-container"></div>
+          <div class="unique-code" id="ticket-unique-code-display"></div>
+        </div>
+      </div>
+      <div class="ticket-footer">
+        <span class="footer-id" id="ticket-footer-id"></span>
+        <span class="valid-badge">VALID</span>
+      </div>
+    </div>
+
+    <button class="btn-download" onclick="downloadTicket()">⬇ Download / Share Ticket</button>
+    <button class="btn-new" onclick="closeTicketModal()">Create Another Ticket</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+//  CONSTANTS & STATE
+// ══════════════════════════════════════════════════════════════════
+const ADMIN_EMAIL    = 'marshian@admin.com';
+const ADMIN_PASSWORD = 'marshian@879#123';
+const STORAGE_KEY    = 'mbc_tickets_v1';
+
+let tickets         = loadTickets();
+let activeTab       = 'create';
+let scanMode        = 'camera';
+let cameraStream    = null;
+let scanningInterval = null;
+let scanDone        = false;
+
+// ══════════════════════════════════════════════════════════════════
+//  LOCAL STORAGE
+// ══════════════════════════════════════════════════════════════════
+function loadTickets() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+  catch(e) { return []; }
+}
+function saveTickets() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════════════════════
+function generateCode() {
+  const ts  = Date.now().toString(36).toUpperCase();
+  const rnd = Math.random().toString(36).substr(2, 6).toUpperCase();
+  return `MBC-${ts}-${rnd}`;
+}
+function formatDate(iso) {
+  return new Date(iso).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+}
+function formatTime(iso) {
+  return new Date(iso).toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit', hour12:true });
+}
+function formatDateTime(iso) { return formatDate(iso) + ' • ' + formatTime(iso); }
+function formatAmount(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  LOGIN / LOGOUT
+// ══════════════════════════════════════════════════════════════════
+document.getElementById('toggle-pw').addEventListener('click', function() {
+  const inp = document.getElementById('login-password');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  this.textContent = inp.type === 'password' ? '👁' : '🙈';
+});
+document.getElementById('login-email').addEventListener('keydown',    e => { if(e.key==='Enter') document.getElementById('login-password').focus(); });
+document.getElementById('login-password').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+
+function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pw    = document.getElementById('login-password').value;
+  const err   = document.getElementById('login-error');
+  if (!email || !pw) { err.textContent='Please enter credentials.'; err.style.display='block'; return; }
+  if (email === ADMIN_EMAIL && pw === ADMIN_PASSWORD) {
+    document.getElementById('login-screen').style.display = 'none';
+    const app = document.getElementById('app-screen');
+    app.style.display = 'flex'; app.style.flexDirection = 'column';
+    err.style.display = 'none';
+  } else {
+    err.textContent = 'Invalid credentials. Please try again.';
+    err.style.display = 'block';
+  }
+}
+
+function doLogout() {
+  stopCamera();
+  document.getElementById('app-screen').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('login-email').value = '';
+  document.getElementById('login-password').value = '';
+  document.getElementById('login-error').style.display = 'none';
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  TABS
+// ══════════════════════════════════════════════════════════════════
+function switchTab(tab) {
+  activeTab = tab;
+  const tabIds   = ['create','scan','check'];
+  const tabBtns  = document.querySelectorAll('.tab-btn');
+  const tabPanes = document.querySelectorAll('.tab-content');
+  tabBtns.forEach((b,i)  => b.classList.toggle('active',  tabIds[i] === tab));
+  tabPanes.forEach((p,i) => p.classList.toggle('active', tabIds[i] === tab));
+  if (tab !== 'scan') stopCamera();
+  if (tab === 'check') renderCheckTab();
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  FORM — CREATE TICKET
+// ══════════════════════════════════════════════════════════════════
+function clearErr(id) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = '';
+  const inp = document.getElementById(id.replace('e-','f-'));
+  if (inp) inp.classList.remove('error-border');
+  updateSummary();
+}
+function setErr(id, msg) {
+  const el = document.getElementById(id);  if (el) el.textContent = msg;
+  const inp = document.getElementById(id.replace('e-','f-'));
+  if (inp) inp.classList.add('error-border');
+}
+function clearFormErrors() {
+  ['e-name','e-mobile','e-count','e-amount'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.textContent = '';
+    const inp = document.getElementById(id.replace('e-','f-'));
+    if (inp) inp.classList.remove('error-border');
+  });
+}
+
+function updateSummary() {
+  const name   = document.getElementById('f-name').value.trim();
+  const mobile = document.getElementById('f-mobile').value.trim();
+  const count  = document.getElementById('f-count').value;
+  const amount = document.getElementById('f-amount').value;
+  const block  = document.getElementById('summary-block');
+  const card   = document.getElementById('summary-card');
+  if (!name && !mobile && !count && !amount) { block.style.display = 'none'; return; }
+  block.style.display = 'block';
+  let html = '';
+  if (name)   html += `<div class="summary-row"><span class="summary-label">Name</span><span class="summary-value">${escHtml(name)}</span></div>`;
+  if (mobile) html += `<div class="summary-row"><span class="summary-label">Mobile</span><span class="summary-value">${escHtml(mobile)}</span></div>`;
+  if (count)  html += `<div class="summary-row"><span class="summary-label">Tickets</span><span class="summary-value">${escHtml(count)}</span></div>`;
+  if (amount) html += `<div class="summary-row"><span class="summary-label">Amount</span><span class="summary-value" style="color:var(--success)">${formatAmount(amount)}</span></div>`;
+  card.innerHTML = html;
+}
+['f-name','f-mobile','f-count','f-amount'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', updateSummary);
+});
+
+function validateForm() {
+  clearFormErrors();
+  let ok = true;
+  const name   = document.getElementById('f-name').value.trim();
+  const mobile = document.getElementById('f-mobile').value.trim();
+  const count  = document.getElementById('f-count').value;
+  const amount = document.getElementById('f-amount').value;
+  if (!name)                                             { setErr('e-name','Customer name is required'); ok=false; }
+  if (!mobile)                                           { setErr('e-mobile','Mobile number is required'); ok=false; }
+  else if (!/^\d{10}$/.test(mobile))                    { setErr('e-mobile','Enter valid 10-digit mobile number'); ok=false; }
+  if (!count)                                            { setErr('e-count','Ticket count is required'); ok=false; }
+  else if (isNaN(Number(count)) || Number(count) < 1)   { setErr('e-count','Enter valid ticket count'); ok=false; }
+  if (!amount)                                           { setErr('e-amount','Amount paid is required'); ok=false; }
+  else if (isNaN(Number(amount)) || Number(amount) < 0) { setErr('e-amount','Enter valid amount'); ok=false; }
+  return ok;
+}
+
+function handleCreateTicket() {
+  if (!validateForm()) return;
+  const ticket = {
+    id:           Date.now().toString(36) + Math.random().toString(36).substr(2,5),
+    uniqueCode:   generateCode(),
+    customerName: document.getElementById('f-name').value.trim(),
+    mobileNumber: document.getElementById('f-mobile').value.trim(),
+    ticketCount:  Number(document.getElementById('f-count').value),
+    amountPaid:   Number(document.getElementById('f-amount').value),
+    createdAt:    new Date().toISOString(),
+    scanned:      false,
+    scannedAt:    null,
+  };
+  tickets.unshift(ticket);
+  saveTickets();
+  showTicketModal(ticket);
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  TICKET MODAL
+// ══════════════════════════════════════════════════════════════════
+function showTicketModal(ticket) {
+  document.getElementById('ticket-details-left').innerHTML = `
+    <div class="ticket-field-label">Customer Name</div>
+    <div class="ticket-field-value">${escHtml(ticket.customerName)}</div>
+    <div class="ticket-field-label">Mobile Number</div>
+    <div class="ticket-field-value">${escHtml(ticket.mobileNumber)}</div>
+    <div class="ticket-row-fields">
+      <div>
+        <div class="ticket-field-label">Tickets</div>
+        <div class="ticket-field-value">${ticket.ticketCount}</div>
+      </div>
+      <div>
+        <div class="ticket-field-label">Amount Paid</div>
+        <div class="ticket-field-value" style="color:var(--success)">${formatAmount(ticket.amountPaid)}</div>
+      </div>
+    </div>
+    <div class="ticket-field-label">Date &amp; Time</div>
+    <div class="ticket-field-value" style="margin-bottom:0">${formatDate(ticket.createdAt)} &bull; ${formatTime(ticket.createdAt)}</div>
+  `;
+  document.getElementById('ticket-unique-code-display').textContent = ticket.uniqueCode;
+  document.getElementById('ticket-footer-id').textContent = 'ID: ' + ticket.id.substr(0,8).toUpperCase();
+
+  const qrContainer = document.getElementById('qrcode-container');
+  qrContainer.innerHTML = '';
+  new QRCode(qrContainer, {
+    text: ticket.uniqueCode, width: 110, height: 110,
+    colorDark: '#1a0a00', colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.H,
+  });
+
+  document.getElementById('ticket-modal').classList.add('show');
+  document.getElementById('ticket-modal')._ticket = ticket;
+}
+
+function closeTicketModal() {
+  document.getElementById('ticket-modal').classList.remove('show');
+  ['f-name','f-mobile','f-count','f-amount'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  clearFormErrors();
+  document.getElementById('summary-block').style.display = 'none';
+}
+
+function downloadTicket() {
+  const ticket = document.getElementById('ticket-modal')._ticket;
+  html2canvas(document.getElementById('ticket-printable'), { scale: 2, backgroundColor: '#ffffff', useCORS: true })
+    .then(canvas => {
+      const a = document.createElement('a');
+      a.download = `MBC_Ticket_${ticket.customerName.replace(/\s+/g,'_')}_${ticket.uniqueCode}.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    });
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  SCAN TAB
+// ══════════════════════════════════════════════════════════════════
+function setScanMode(mode) {
+  scanMode = mode;
+  document.getElementById('btn-camera-mode').classList.toggle('active', mode==='camera');
+  document.getElementById('btn-manual-mode').classList.toggle('active', mode==='manual');
+  document.getElementById('camera-section').classList.toggle('active', mode==='camera');
+  document.getElementById('manual-section').classList.toggle('active', mode==='manual');
+  document.getElementById('scan-result-area').innerHTML = '';
+  if (mode !== 'camera') stopCamera();
+}
+
+async function startCamera() {
+  const btn = document.getElementById('start-camera-btn');
+  btn.disabled = true; btn.textContent = 'Starting…';
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode:'environment' } });
+    const video = document.getElementById('video-preview');
+    video.srcObject = cameraStream; await video.play();
+    btn.style.display = 'none';
+    scanDone = false; startQRScan();
+  } catch(e) {
+    btn.disabled = false; btn.textContent = 'Enable Camera';
+    alert('Camera permission denied or not available. Please use "Enter Code" mode.');
+  }
+}
+
+function stopCamera() {
+  if (scanningInterval) { clearInterval(scanningInterval); scanningInterval = null; }
+  if (cameraStream)     { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+  const video = document.getElementById('video-preview');
+  if (video) video.srcObject = null;
+  const btn = document.getElementById('start-camera-btn');
+  if (btn) { btn.style.display='block'; btn.disabled=false; btn.textContent='Enable Camera'; }
+  scanDone = false;
+}
+
+function startQRScan() {
+  const video  = document.getElementById('video-preview');
+  const canvas = document.getElementById('camera-canvas');
+  const ctx    = canvas.getContext('2d');
+  scanningInterval = setInterval(() => {
+    if (scanDone || video.readyState !== video.HAVE_ENOUGH_DATA) return;
+    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts:'dontInvert' });
+    if (code && code.data) { scanDone = true; stopCamera(); handleVerify(code.data); }
+  }, 200);
+}
+
+function verifyManual() {
+  const code = document.getElementById('manual-code').value.trim().toUpperCase();
+  if (!code) return;
+  handleVerify(code);
+  document.getElementById('manual-code').value = '';
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  VERIFY LOGIC  (shared by scan tab & check manually tab)
+// ══════════════════════════════════════════════════════════════════
+function handleVerify(code, targetArea) {
+  const area       = targetArea || document.getElementById('scan-result-area');
+  const normalCode = code.trim().toUpperCase();
+  const ticket     = tickets.find(t => t.uniqueCode.toUpperCase() === normalCode);
+
+  if (!ticket) {
+    area.innerHTML = buildResultCard('error','✗','Invalid Ticket',
+      'No ticket found with this QR code or unique code.', null, '#ef4444', 'Try Again', () => {
+        area.innerHTML = '';
+        if (!targetArea && scanMode==='camera') { scanDone=false; document.getElementById('start-camera-btn').style.display='block'; }
+        if (targetArea) renderCheckTab();
+      });
+    return;
+  }
+
+  if (ticket.scanned) {
+    const details = [
+      ['Name', ticket.customerName], ['Mobile', ticket.mobileNumber],
+      ['Tickets', String(ticket.ticketCount)], ['Amount', formatAmount(ticket.amountPaid)],
+      ticket.scannedAt ? ['Checked At', formatDateTime(ticket.scannedAt)] : null,
+    ].filter(Boolean);
+    area.innerHTML = buildResultCard('warning','⚠','Already Checked',
+      'This ticket has already been used for entry.', details, '#f97316', 'OK', () => {
+        area.innerHTML = '';
+        if (!targetArea && scanMode==='camera') { scanDone=false; document.getElementById('start-camera-btn').style.display='block'; }
+        if (targetArea) renderCheckTab();
+      });
+    return;
+  }
+
+  // Mark scanned
+  ticket.scanned   = true;
+  ticket.scannedAt = new Date().toISOString();
+  saveTickets();
+
+  const details = [
+    ['Name', ticket.customerName], ['Mobile', ticket.mobileNumber],
+    ['Tickets', String(ticket.ticketCount)], ['Amount Paid', formatAmount(ticket.amountPaid)],
+    ['Code', ticket.uniqueCode],
+  ];
+  area.innerHTML = buildResultCard('success','✓','Valid Ticket',
+    'Ticket verified successfully!', details, '#16a34a', 'Done ✓', () => {
+      area.innerHTML = '';
+      if (!targetArea && scanMode==='camera') { scanDone=false; document.getElementById('start-camera-btn').style.display='block'; }
+      if (targetArea) renderCheckTab();
+    });
+}
+
+function buildResultCard(type, icon, status, message, details, color, btnText, btnAction) {
+  const cls = { success:'res-success', warning:'res-warning', error:'res-error' }[type];
+  const dHtml = details ? `<div class="result-details">${details.map(([l,v]) =>
+    `<div class="result-detail-row"><span class="result-dl">${escHtml(l)}</span><span class="result-dv">${escHtml(v)}</span></div>`
+  ).join('')}</div>` : '';
+  const uid = 'rb_' + Date.now() + '_' + Math.random().toString(36).substr(2,4);
+  setTimeout(() => { const b = document.getElementById(uid); if (b) b.addEventListener('click', btnAction); }, 30);
+  return `<div class="result-card ${cls}">
+    <div class="result-icon" style="background:${color}">${icon}</div>
+    <div class="result-status">${escHtml(status)}</div>
+    <div class="result-message">${escHtml(message)}</div>
+    ${dHtml}
+    <button class="result-action-btn" id="${uid}" style="background:${color}">${escHtml(btnText)}</button>
+  </div>`;
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  CHECK MANUALLY TAB
+// ══════════════════════════════════════════════════════════════════
+function renderCheckTab() {
+  tickets = loadTickets();            // always re-read latest
+  const q      = (document.getElementById('check-search').value || '').trim().toLowerCase();
+  const filter = document.getElementById('check-filter').value;
+
+  // Filter
+  let list = tickets.filter(t => {
+    const matchSearch = !q ||
+      t.uniqueCode.toLowerCase().includes(q) ||
+      t.customerName.toLowerCase().includes(q) ||
+      t.mobileNumber.includes(q);
+    const matchFilter =
+      filter === 'all' ||
+      (filter === 'verified' && t.scanned) ||
+      (filter === 'pending'  && !t.scanned);
+    return matchSearch && matchFilter;
+  });
+
+  // Stats
+  const total    = tickets.length;
+  const verified = tickets.filter(t => t.scanned).length;
+  const pending  = total - verified;
+  document.getElementById('check-stats').innerHTML = `
+    <span class="stat-pill stat-total">Total: ${total}</span>
+    <span class="stat-pill stat-verified">✓ Verified: ${verified}</span>
+    <span class="stat-pill stat-pending">⏳ Pending: ${pending}</span>
+  `;
+
+  const container = document.getElementById('tickets-list');
+
+  if (tickets.length === 0) {
+    container.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">🎟</div>
+      <div class="empty-text">No tickets yet</div>
+      <div class="empty-sub">Create your first ticket from the "Create Ticket" tab</div>
+    </div>`;
+    return;
+  }
+
+  if (list.length === 0) {
+    container.innerHTML = `<div class="no-results">No tickets match your search.</div>`;
+    return;
+  }
+
+  container.innerHTML = list.map(t => {
+    const isVerified   = t.scanned;
+    const highlightCls = q && t.uniqueCode.toLowerCase().includes(q) ? ' highlighted' : '';
+    return `
+    <div class="ticket-row${isVerified ? ' verified' : ''}${highlightCls}" id="row-${t.id}">
+      <div class="verify-checkbox-wrap">
+        <input type="checkbox" class="verify-checkbox"
+          ${isVerified ? 'checked' : ''}
+          onchange="toggleVerify('${escHtml(t.id)}', this)"
+          title="${isVerified ? 'Mark as not verified' : 'Mark as verified'}" />
+      </div>
+      <div class="ticket-row-info">
+        <div class="ticket-row-top">
+          <span class="ticket-row-name">${escHtml(t.customerName)}</span>
+          <span class="${isVerified ? 'badge-verified' : 'badge-pending'}">${isVerified ? '✓ Verified' : '⏳ Pending'}</span>
+        </div>
+        <div class="ticket-row-code">${escHtml(t.uniqueCode)}</div>
+        <div class="ticket-row-meta">
+          <div class="meta-item">
+            <span class="meta-label">Mobile</span>
+            <span class="meta-value">${escHtml(t.mobileNumber)}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Tickets</span>
+            <span class="meta-value">${t.ticketCount}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Amount Paid</span>
+            <span class="meta-value amount">${formatAmount(t.amountPaid)}</span>
+          </div>
+        </div>
+        <div class="ticket-row-datetime">Created: ${formatDateTime(t.createdAt)}</div>
+        ${isVerified && t.scannedAt ? `<div class="scanned-at-note">✓ Checked in: ${formatDateTime(t.scannedAt)}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleVerify(id, checkbox) {
+  const ticket = tickets.find(t => t.id === id);
+  if (!ticket) return;
+  if (checkbox.checked) {
+    ticket.scanned   = true;
+    ticket.scannedAt = new Date().toISOString();
+  } else {
+    ticket.scanned   = false;
+    ticket.scannedAt = null;
+  }
+  saveTickets();
+  renderCheckTab();
+}
+</script>
+</body>
+</html>
